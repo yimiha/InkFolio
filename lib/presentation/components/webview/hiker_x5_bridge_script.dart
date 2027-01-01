@@ -303,7 +303,13 @@ class HikerX5BridgeScript {
         window.__hiker_vars[keyStr] = valStr;
         _callHandler('hikerBridgePutVar', keyStr, valStr);
       };
-      fba.putMyVar = fba.putVar;
+      fba.putMyVar = function(k, v) {
+        var keyStr = String(k || '');
+        var valStr = String(v !== undefined && v !== null ? v : '');
+        if (!window.__hiker_vars) window.__hiker_vars = {};
+        window.__hiker_vars[keyStr] = valStr;
+        _callHandler('hikerBridgePutMyVar', keyStr, valStr);
+      };
       fba.clearVar = function(k) {
         if (window.__hiker_vars) delete window.__hiker_vars[k];
         _callHandler('hikerBridgeClearVar', String(k || ''));

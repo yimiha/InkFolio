@@ -52,6 +52,7 @@ extension AgentRuleRawRun on AgentRuleQueryHandlers {
     final entry = HikerRuleDraftRunner.parseEntry(args['entry']?.toString());
     final keyword = args['keyword']?.toString() ?? '';
     final targetUrl = args['targetUrl']?.toString();
+    final myUrl = args['myUrl']?.toString();
     final pagePath = args['pagePath']?.toString();
     final page = AgentRuleQueryHandlers._parsePositiveInt(args['page'], fallback: 1);
     final timeoutMs = AgentRuleQueryHandlers._parsePositiveInt(args['timeoutMs'], fallback: 25000).clamp(2000, 60000);
@@ -61,6 +62,7 @@ extension AgentRuleRawRun on AgentRuleQueryHandlers {
           required HikerRule rule,
           required HikerDraftEntry entry,
           String? targetUrl,
+          String? myUrl,
           String keyword = '',
           String? pagePath,
           int page = 1,
@@ -70,6 +72,7 @@ extension AgentRuleRawRun on AgentRuleQueryHandlers {
               rule: rule,
               entry: entry,
               targetUrl: targetUrl,
+              myUrl: myUrl,
               keyword: keyword,
               pagePath: pagePath,
               page: page,
@@ -80,6 +83,7 @@ extension AgentRuleRawRun on AgentRuleQueryHandlers {
       rule: targetRule!,
       entry: entry,
       targetUrl: targetUrl,
+      myUrl: myUrl,
       keyword: keyword,
       pagePath: pagePath,
       page: page,

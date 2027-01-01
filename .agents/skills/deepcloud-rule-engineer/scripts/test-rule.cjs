@@ -137,6 +137,8 @@ function syncRequest(url, options = {}) {
   }
 }
 
+let warnedFallbackParser = false;
+
 /**
  * 构造海阔标准 CSS/DOM 解析环境 (pdfa, pdfh, pd)
  */
@@ -199,6 +201,13 @@ function createHikerParser() {
   }
 
   // 若未加载 cheerio，提供轻量正则解析降级
+  if (!warnedFallbackParser) {
+    warnedFallbackParser = true;
+    console.error(
+      '[test-rule] 警告: 未找到 cheerio 或 @deepcloud/hiker-shims，已降级为正则解析器；' +
+      '该降级模式不支持 CSS 选择器组合、:has() 与属性选择器，复杂规则请先安装 cheerio 后再运行。'
+    );
+  }
   return {
     pdfa: (html, sel) => {
       const tag = (sel.match(/^[a-z0-9]+/i) || ['div'])[0];
@@ -256,6 +265,17 @@ function inspectHtmlForCandidateSelectors(html, failedSelector) {
 /**
  * 执行单段 JS 规则代码（支持 setResult、return 两种求值协议）
  */
+function monoWait(ms) {
+  const n = Math.max(0, Math.min(10000, parseInt(ms, 10) || 0));
+  if (n <= 0) return;
+  try {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, n);
+  } catch (_) {
+    const start = Date.now();
+    while (Date.now() - start < n) {}
+  }
+}
+
 function runJsInSandbox(codeStr, inputVal, extraCtx = {}) {
   let resultOutput = null;
   const storage = {};
@@ -297,6 +317,8 @@ function runJsInSandbox(codeStr, inputVal, extraCtx = {}) {
     setItem: (k, v) => { storage[k] = v; },
     getItem: (k, defaultVal) => (storage[k] !== undefined ? storage[k] : defaultVal),
     clearItem: (k) => { delete storage[k]; },
+    sleep: (ms) => monoWait(ms),
+    usleep: (us) => monoWait(Math.floor((Number(us) || 0) / 1000)),
     toast: (msg) => { if (!extraCtx.silent) console.log('  [Toast]:', msg); },
     showLoading: () => {},
     hideLoading: () => {},
@@ -332,6 +354,7 @@ async function testRule(ruleContent, options = {}) {
   const stage = options.stage || 'all';
   const keyword = options.keyword || '凡人';
   const isJson = options.json || false;
+  const myUrlOverride = String(options.myUrl || '').trim();
 
   let rule = null;
   if (typeof ruleContent === 'string') {
@@ -357,7 +380,7 @@ async function testRule(ruleContent, options = {}) {
   // ================= 阶段 1: 测试 find_rule (首页/分类抓取) =================
   if (stage === 'all' || stage === 'find') {
     const firstClassUrl = (rule.class_url ? rule.class_url.split('&')[0] : '1');
-    const targetUrl = (rule.url || '')
+    const targetUrl = myUrlOverride || (rule.url || '')
       .replace(/fyclass/g, firstClassUrl)
       .replace(/fypage/g, '1')
       .replace(/\[.*?\]/, ''); // 去除 [firstPage] 声明
@@ -421,7 +444,7 @@ async function testRule(ruleContent, options = {}) {
     };
 
     try {
-      const searchItems = runJsInSandbox(searchCode, testSearchUrl, { keyword, silent: isJson });
+      const searchItems = runJsInSandbox(searchCode, testSearchUrl, { keyword, silent: isJson, ...(myUrlOverride ? { MY_URL: myUrlOverride } : {}) });
       if (!Array.isArray(searchItems)) {
         report.warnings.push(`search_find 未返回合法数组 (返回类型: ${typeof searchItems})`);
       } else if (searchItems.length === 0) {
@@ -441,7 +464,7 @@ async function testRule(ruleContent, options = {}) {
   }
 
   // ================= 阶段 3: 测试 detail_find_rule (二级详情与选集) =================
-  const detailUrl = options.detailUrl || firstDetailUrl;
+  const detailUrl = options.detailUrl || firstDetailUrl || myUrlOverride;
   if ((stage === 'all' || stage === 'detail') && detailUrl && rule.detail_find_rule) {
     report.stages.detail = {
       detailUrl,
@@ -453,7 +476,7 @@ async function testRule(ruleContent, options = {}) {
     };
 
     try {
-      const detailItems = runJsInSandbox(rule.detail_find_rule, detailUrl, { silent: isJson });
+      const detailItems = runJsInSandbox(rule.detail_find_rule, detailUrl, { silent: isJson, ...(myUrlOverride ? { MY_URL: myUrlOverride } : {}) });
       if (!Array.isArray(detailItems)) {
         report.issues.push(`detail_find_rule 未返回合法数组 (返回类型: ${typeof detailItems})`);
       } else if (detailItems.length === 0) {
@@ -513,7 +536,7 @@ async function testRule(ruleContent, options = {}) {
       if (!lazyCode) {
         report.warnings.push('选集条目未提供内联 @lazyRule 代码');
       } else {
-        const playResult = runJsInSandbox(lazyCode, pageUrl, { input: pageUrl, MY_URL: pageUrl, silent: isJson });
+        const playResult = runJsInSandbox(lazyCode, pageUrl, { input: pageUrl, MY_URL: myUrlOverride || pageUrl, silent: isJson });
         const resolvedUrl = typeof playResult === 'string' ? playResult : (playResult?.url || '');
 
         if (!resolvedUrl || typeof resolvedUrl !== 'string') {
@@ -625,8 +648,12 @@ if (require.main === module) {
   const kwIdx = args.indexOf('--keyword');
   if (kwIdx !== -1 && args[kwIdx + 1]) keyword = args[kwIdx + 1];
 
+  let myUrl = '';
+  const myUrlIdx = args.indexOf('--myUrl');
+  if (myUrlIdx !== -1 && args[myUrlIdx + 1]) myUrl = args[myUrlIdx + 1];
+
   if (!targetFile) {
-    console.log('用法: node test-rule.cjs <规则文件.json> [--stage all|find|search|detail|lazy] [--keyword "搜索词"] [--json]');
+    console.log('用法: node test-rule.cjs <规则文件.json> [--stage all|find|search|detail|lazy] [--keyword "搜索词"] [--myUrl "覆盖 MY_URL"] [--json]');
     process.exit(1);
   }
 
@@ -637,7 +664,7 @@ if (require.main === module) {
   }
 
   const rule = JSON.parse(fs.readFileSync(abs, 'utf8'));
-  testRule(rule, { stage, keyword, json: isJson }).then(rep => {
+  testRule(rule, { stage, keyword, json: isJson, myUrl }).then(rep => {
     if (isJson) {
       console.log(JSON.stringify(rep, null, 2));
     }

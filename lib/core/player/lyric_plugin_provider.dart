@@ -6,6 +6,7 @@ import '../../domain/models/rule.dart';
 import '../../domain/models/rule_item.dart';
 import '../engine/bridge/engine_filesystem_bridge.dart';
 import '../engine/hiker_isolate_runner.dart';
+import '../util/hiker_url_resolver.dart';
 import '../network/http_client.dart';
 
 /// 歌词插件匹配结果
@@ -75,10 +76,24 @@ class LyricPluginProvider {
           : cleanTitle;
 
       // 通过 Isolate 隔离沙箱调度歌词规则执行搜索
+      final hasSearchFind = (rule.searchFind ?? '').trim().isNotEmpty;
+      final searchUrl = HikerUrlResolver.resolveSearchUrl(
+        rawSearchUrl: rule.searchUrl ?? '',
+        fallbackUrl: rule.url,
+        keyword: query,
+        hasSearchFind: hasSearchFind,
+        page: 1,
+      );
+      final searchCode = hasSearchFind
+          ? rule.searchFind!.trim()
+          : "\$.require('search').searchOne(MY_RULE, MY_KEYWORD, 1)";
       final items = await HikerIsolateRunner.execute(
         rule: rule,
-        currentUrl: rule.url,
+        currentUrl: searchUrl,
+        page: 1,
         keyword: query,
+        input: query,
+        codeToExecute: searchCode,
         myType: 'search',
         timeout: const Duration(seconds: 4),
       );

@@ -5,6 +5,7 @@ import '../../domain/models/rule.dart';
 import '../../domain/models/rule_item.dart';
 import '../../presentation/pages/search/search_engine_controller.dart';
 import '../engine/hiker_isolate_runner.dart';
+import '../rules/hiker_rule_draft_runner.dart';
 import '../toolkits/dsl_hiker_catalog_normalizer.dart';
 import 'dsl_expression_and_extractors.dart';
 import 'dsl_isolate_executor.dart';
@@ -58,7 +59,7 @@ class DslMediaCatalogDetailHelper {
       );
       final code = hasSearchFind
           ? rule.searchFind!
-          : r"$.require('search').searchOne(MY_RULE, MY_KEYWORD, 1)";
+          : "\$.require('search').searchOne(MY_RULE, MY_KEYWORD, $page)";
       final items = await HikerIsolateRunner.execute(
         rule: rule,
         currentUrl: searchUrl,
@@ -198,10 +199,22 @@ class DslMediaCatalogDetailHelper {
     String fallbackDescription,
     String detailUrl,
   ) async {
+    final detailCode = HikerRuleDraftRunner.resolveDetailCode(rule, detailUrl);
+    if (detailCode.trim().isEmpty) {
+      return {
+        'id': id,
+        'title': title,
+        'cover': fallbackCover,
+        'description': fallbackDescription,
+        'episodeCount': 0,
+        'tags': const <String>[],
+        'playlists': const <Map<String, dynamic>>[],
+      };
+    }
     final items = await HikerIsolateRunner.execute(
       rule: rule,
-      currentUrl: detailUrl.split(';').first,
-      codeToExecute: rule.detailFindRule ?? '',
+      currentUrl: detailUrl,
+      codeToExecute: detailCode,
       timeout: const Duration(seconds: 15),
     );
     final detail = _parseHikerDetailItems(

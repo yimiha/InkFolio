@@ -47,7 +47,7 @@ class CodeSyntaxController extends TextEditingController {
     'getMyVar', 'putMyVar', 'clearMyVar', 'getItem', 'setItem', 'clearItem', 'getPublicItem',
     'setPublicItem', 'clearPublicItem', 'initConfig', 'getRule', 'require', 'exports', 'log',
     'toast', 'confirm', 'refreshPage', 'back', 'setPageTitle', 'setPagePicUrl', 'evalPrivate',
-    'md5', 'base64Encode', 'base64Decode',
+    'md5', 'base64Encode', 'base64Decode', 'sleep', 'usleep',
   };
 
   static const Set<String> _hikerGlobals = {

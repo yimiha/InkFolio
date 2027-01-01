@@ -137,6 +137,27 @@ class HikerShimBridge {
             }
           }
 
+          // sleep / usleep / java.lang.Thread.sleep 统一走宿主 __native_sleep 同步休眠，
+          // 避免被 bundle 的 Atomics.wait / Date.now() 忙等实现覆盖导致空转占 CPU。
+          (function() {
+            var __hkSleep = function(ms) {
+              var n = Math.max(0, Math.min(10000, parseInt(ms, 10) || 0));
+              if (n > 0 && typeof sendMessage === 'function') {
+                try { sendMessage('__native_sleep', JSON.stringify({ ms: n })); } catch (_) {}
+              }
+            };
+            global.sleep = __hkSleep;
+            global.usleep = function(us) { __hkSleep(Math.floor((Number(us) || 0) / 1000)); };
+            if (typeof window !== 'undefined') {
+              window.sleep = global.sleep;
+              window.usleep = global.usleep;
+            }
+            if (global.java && global.java.lang && global.java.lang.Thread) {
+              global.java.lang.Thread.sleep = function(ms) { __hkSleep(ms); };
+              global.Thread = global.java.lang.Thread;
+            }
+          })();
+
           if (savedSetResult) global.setResult = savedSetResult;
           if (savedPutMyVar) global.putMyVar = savedPutMyVar;
           if (savedGetMyVar) global.getMyVar = savedGetMyVar;

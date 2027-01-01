@@ -5,6 +5,7 @@ import '../../../core/engine/hiker_isolate_runner.dart';
 import '../../../core/engine/hiker_ui_actions.dart';
 import '../../../core/engine/js_engine.dart';
 import '../../../core/router/hiker_action.dart';
+import '../../../core/util/hiker_url_resolver.dart';
 import '../../../domain/models/page_frame.dart';
 import '../../../domain/models/rule.dart';
 import '../../../domain/models/rule_item.dart';
@@ -240,16 +241,13 @@ class HomeFrameRouter {
 
     final engine = HikerIsolateRunner(rule: rule);
     try {
-      String searchUrl = (rule.searchUrl ?? '').trim();
-      if (searchUrl.contains('**')) {
-        searchUrl = searchUrl.replaceAll('**', Uri.encodeComponent(kw));
-      }
-      if (searchUrl.contains('fypage')) {
-        searchUrl = searchUrl.replaceAll('fypage', '1');
-      }
-      if (searchUrl.isEmpty) {
-        searchUrl = rule.url;
-      }
+      final searchUrl = HikerUrlResolver.resolveSearchUrl(
+        rawSearchUrl: rule.searchUrl ?? '',
+        fallbackUrl: rule.url,
+        keyword: kw,
+        hasSearchFind: (rule.searchFind ?? '').trim().isNotEmpty,
+        page: 1,
+      );
       await engine.initSandbox(
         currentUrl: searchUrl,
         page: 1,

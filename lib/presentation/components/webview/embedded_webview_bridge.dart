@@ -210,6 +210,15 @@ class EmbeddedWebviewBridge {
     );
 
     controller.addJavaScriptHandler(
+      handlerName: 'hikerBridgePutMyVar',
+      callback: (args) async {
+        final k = args.isNotEmpty ? args[0].toString().trim() : '';
+        final v = args.length > 1 ? args[1].toString() : '';
+        await putScopedVar(k, v, persist: false);
+      },
+    );
+
+    controller.addJavaScriptHandler(
       handlerName: 'hikerBridgeGetVar',
       callback: (args) async {
         final k = args.isNotEmpty ? args[0].toString().trim() : '';
@@ -315,13 +324,17 @@ class EmbeddedWebviewBridge {
   }
 
   /// 规则作用域变量写入（同步刷新内存缓存 + SQLite，消除读取竞态）
-  Future<void> putScopedVar(String key, String value) async {
+  ///
+  /// [persist] 为 false 时仅写入会话内存缓存、不落库，对齐海阔 `putMyVar` 语义。
+  Future<void> putScopedVar(String key, String value,
+      {bool persist = true}) async {
     final k = key.trim();
     if (k.isEmpty) return;
     final pureKey = k.contains('@') ? k.split('@').last.trim() : k;
     final title = ruleTitle?.trim();
 
     HikerStorageBridge.updateVarMemoryCache(k, value, title);
+    if (!persist) return;
     await AppDatabase.instance.putVar(k, value);
     if (title != null && title.isNotEmpty) {
       await AppDatabase.instance.putVar('$title@$pureKey', value);

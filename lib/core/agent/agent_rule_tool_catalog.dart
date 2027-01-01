@@ -52,12 +52,30 @@ class AgentRuleToolCatalog {
             'type': 'string',
             'description': '海阔 entry=search 时的测试搜索关键词'
           },
-          'targetUrl': {'type': 'string', 'description': '海阔可选：覆盖默认 URL'},
+          'targetUrl': {
+            'type': 'string',
+            'description': '海阔可选：覆盖默认 URL（页面地址，同时作为非 search 入口的 input）'
+          },
+          'myUrl': {
+            'type': 'string',
+            'description': '海阔可选：显式指定沙箱 MY_URL（与 targetUrl/input 解耦；优先于 targetUrl 作为 MY_URL）'
+          },
           'pagePath': {
             'type': 'string',
             'description': '海阔 entry=page 时的子页面 path'
           },
           'page': {'type': 'integer', 'description': '海阔分页页码（fypage），默认 1'},
+          'fields': {
+            'type': 'array',
+            'items': {'type': 'string'},
+            'description': '可选：仅返回 items 中的指定字段（如 ["title","img"]），避免大字段触发 OUTPUT_BUDGET',
+          },
+          'maxItems': {
+            'type': 'integer',
+            'minimum': 1,
+            'maximum': 200,
+            'description': '可选：items 最多返回条数（投影后仍受输出预算约束）',
+          },
           'pipeline': {
             'type': 'string',
             'description': '墨海原生 DeepApp 要试跑的管道名称（如 fetchHome / search）'

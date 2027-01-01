@@ -205,7 +205,7 @@ class DslCatalogCategoryHelper {
     if (hasMeaningfulCategories(staticOpts)) return staticOpts;
 
     final defaultCat = DslHikerCatalogNormalizer.extractDefaultHikerCategory(rule);
-    final rawUrl = HikerUrlResolver.resolveHikerUrl(
+    final rawUrl = HikerUrlResolver.resolveHikerRuleUrl(
       rule.url,
       page: 1,
       defaultCategory: defaultCat,
@@ -373,7 +373,7 @@ class DslCatalogCategoryHelper {
           ruleIdx != -1 ? cate.substring(0, ruleIdx).trim() : cate;
       final code = ruleIdx != -1 ? cate.substring(ruleIdx + 6).trim() : '';
       return (
-        currentUrl: HikerUrlResolver.resolveHikerUrl(
+        currentUrl: HikerUrlResolver.resolveHikerRuleUrl(
           targetTemplate.isEmpty ? ruleUrl : targetTemplate,
           page: page,
         ),
@@ -381,7 +381,7 @@ class DslCatalogCategoryHelper {
       );
     }
     return (
-      currentUrl: HikerUrlResolver.resolveHikerUrl(
+      currentUrl: HikerUrlResolver.resolveHikerRuleUrl(
         ruleUrl,
         page: page,
         category: cate,

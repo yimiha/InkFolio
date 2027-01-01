@@ -155,6 +155,7 @@ void main() {
         'deleteFile',
         'copy',
         'putMyVar',
+        'hikerBridgePutMyVar',
         'getMyVar',
         'clearVar',
         'refreshX5WebView',
@@ -249,6 +250,20 @@ void main() {
       );
       expect(changed, isTrue);
       expect(await AppDatabase.instance.getVar('auth.example.org@cookie'), 'sid=beta2; uid=42');
+    });
+
+    test('8.1 putScopedVar(persist: false) 仅写会话内存不落 SQLite，与沙箱 putMyVar 语义一致', () async {
+      final bridge = EmbeddedWebviewBridge(ruleTitle: 'WebviewVarRule');
+      final memKey = 'wv_test_mem_only_${DateTime.now().millisecondsSinceEpoch}';
+
+      await bridge.putScopedVar(memKey, 'mem_v1', persist: false);
+      expect(HikerStorageBridge.getMyVar(memKey, '', 'WebviewVarRule'), 'mem_v1');
+      expect(await bridge.getScopedVar(memKey), 'mem_v1');
+      expect(await AppDatabase.instance.getVar('WebviewVarRule@$memKey'), isNull);
+      expect(await AppDatabase.instance.getVar(memKey), isNull);
+
+      await bridge.clearScopedVar(memKey);
+      expect(await bridge.getScopedVar(memKey, 'fallback'), 'fallback');
     });
   });
 

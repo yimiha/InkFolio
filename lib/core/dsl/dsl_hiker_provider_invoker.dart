@@ -5,6 +5,7 @@ import '../../domain/models/rule.dart';
 import '../../domain/models/rule_item.dart';
 import '../../presentation/pages/search/search_engine_controller.dart';
 import '../engine/hiker_isolate_runner.dart';
+import '../util/hiker_url_resolver.dart';
 import '../kernel/contribution_registry.dart';
 import '../kernel/hiker_adapter.dart';
 import '../rules/hiker_rule_draft_runner.dart';
@@ -196,7 +197,11 @@ class DslHikerProviderInvoker {
             hasSearchFind: hasSearchFind,
             page: page,
           )
-        : rule.url;
+        : HikerUrlResolver.resolveHikerRuleUrl(
+            rule.url,
+            page: page,
+            defaultCategory: HikerUrlResolver.defaultRuleCategory(rule),
+          );
     final rawCode = isSearch
         ? (hasSearchFind ? rule.searchFind!.trim() : (rule.findRule ?? '').trim())
         : (rule.findRule ?? '').trim();

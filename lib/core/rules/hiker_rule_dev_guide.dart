@@ -100,7 +100,12 @@ class HikerRuleDevGuide {
     HikerCodeSnippet(
       label: 'MY_URL',
       code: 'MY_URL',
-      description: '当前页面目标链接全局变量',
+      description: '当前页面目标链接全局变量（test_rule_draft 可用 myUrl/targetUrl 覆盖）',
+    ),
+    HikerCodeSnippet(
+      label: 'sleep',
+      code: 'sleep(500);',
+      description: '同步休眠指定毫秒（沙箱走宿主 __native_sleep，上限 10000ms）',
     ),
     HikerCodeSnippet(
       label: 'MY_PAGE',
@@ -191,7 +196,7 @@ class HikerRuleDevGuide {
       if (includeAll || t == 'api' || t == 'vars')
         'globalsAndApis': {
           'variables': [
-            'MY_URL (当前目标地址)',
+            'MY_URL (当前目标地址；test_rule_draft 的 myUrl 优先于 targetUrl，均覆盖 rule.url)',
             'MY_PAGE (当前页码)',
             'MY_RULE (当前规则元数据)',
             'MY_HOME (主地址)',
@@ -211,6 +216,7 @@ class HikerRuleDevGuide {
             'getPublicItem(key, fallback?) / setPublicItem(key, val)',
             r'$.toString(fn) / $.require(path) / $.exports',
             'log(msg)',
+            'sleep(ms) / usleep(us) (同步休眠，沙箱走宿主 __native_sleep)',
           ],
         },
       if (includeAll || t == 'examples')

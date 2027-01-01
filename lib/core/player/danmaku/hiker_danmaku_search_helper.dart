@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../../../domain/models/rule.dart';
 import '../../../presentation/components/hiker_rich_text.dart';
 import '../../engine/hiker_isolate_runner.dart';
+import '../../util/hiker_url_resolver.dart';
 import '../../engine/js_engine/js_engine_subpages.dart';
 import '../../router/hiker_action_parser.dart';
 import '../danmaku_plugin_provider.dart';
@@ -38,7 +39,11 @@ class HikerDanmakuSearchHelper {
 
     try {
       await runner.initSandbox(
-        currentUrl: dmRule.url,
+        currentUrl: HikerUrlResolver.resolveHikerRuleUrl(
+          dmRule.url,
+          page: 1,
+          defaultCategory: HikerUrlResolver.defaultRuleCategory(dmRule),
+        ),
         page: 1,
         input: kw,
         keyword: kw,
@@ -123,7 +128,11 @@ class HikerDanmakuSearchHelper {
 
     try {
       await runner.initSandbox(
-        currentUrl: dmRule.url,
+        currentUrl: HikerUrlResolver.resolveHikerRuleUrl(
+          dmRule.url,
+          page: 1,
+          defaultCategory: HikerUrlResolver.defaultRuleCategory(dmRule),
+        ),
         page: 1,
         input: showTitle,
         keyword: showTitle,
@@ -212,7 +221,11 @@ class HikerDanmakuSearchHelper {
 
     try {
       await runner.initSandbox(
-        currentUrl: dmRule.url,
+        currentUrl: HikerUrlResolver.resolveHikerRuleUrl(
+          dmRule.url,
+          page: 1,
+          defaultCategory: HikerUrlResolver.defaultRuleCategory(dmRule),
+        ),
         page: 1,
         input: matchedTitle,
         keyword: matchedTitle,

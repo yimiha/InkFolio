@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'authoring_output.dart';
 import 'authoring_report.dart';
 import 'authoring_run_context.dart';
 import 'authoring_run_store.dart';
@@ -70,6 +71,11 @@ class RuleVerification {
       int total,
       Map<String, dynamic> runtime,
       Future<Map<String, dynamic>> Function(Map<String, dynamic>) execute) async {
+    final fields = AuthoringOutput.normalizeFields(args['fields']);
+    final maxItemsRaw = args['maxItems'];
+    final maxItems = maxItemsRaw is num && maxItemsRaw > 0
+        ? maxItemsRaw.toInt().clamp(1, 200)
+        : null;
     final watch = Stopwatch()..start();
     final validation = AuthoringReport.validate(rule);
     final kind = validation['ruleKind'] as String;
@@ -194,7 +200,7 @@ class RuleVerification {
             'native-decode',
           ]
         }
-      });
+      }, fields: fields, maxItems: maxItems);
     } catch (e) {
       run.finish({
         ...validation,
@@ -205,7 +211,7 @@ class RuleVerification {
         'stages': AuthoringReport.stages({
           'execution': {'status': 'failed'}
         })
-      });
+      }, fields: fields, maxItems: maxItems);
     }
   }
 }

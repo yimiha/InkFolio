@@ -64,6 +64,7 @@ void main() {
             required rule,
             required entry,
             targetUrl,
+            myUrl,
             keyword = '',
             pagePath,
             page = 1,

@@ -204,7 +204,7 @@ class JsEngineChannelRegistrar {
       if (isDisposed()) return '';
       final map = JsCodeSanitizer.safeMap(args);
       final rawMs = int.tryParse('${map?['ms'] ?? args ?? 0}') ?? 0;
-      final clampedMs = rawMs.clamp(0, 5000);
+      final clampedMs = rawMs.clamp(0, 10000);
       if (clampedMs > 0) sleep(Duration(milliseconds: clampedMs));
       return '';
     });

@@ -1,6 +1,7 @@
 import 'dart:async';
 import '../database/app_database.dart';
 import '../engine/hiker_isolate_runner.dart';
+import '../util/hiker_url_resolver.dart';
 import '../../domain/models/rule.dart';
 
 /// 单条规则测活状态
@@ -94,7 +95,18 @@ class RuleHealthChecker {
         poolScope: 'health_check',
       );
       try {
-        await runner.initSandbox(currentUrl: rule.url, page: 1).timeout(timeout);
+        final defaultCate = HikerUrlResolver.defaultRuleCategory(rule);
+        final targetUrl = HikerUrlResolver.resolveHikerRuleUrl(
+          rule.url,
+          page: 1,
+          defaultCategory: defaultCate,
+        );
+        await runner.initSandbox(
+          currentUrl: targetUrl,
+          page: 1,
+          input: targetUrl,
+          myCate: defaultCate,
+        ).timeout(timeout);
         final items = await runner.executeHome().timeout(timeout);
         sw.stop();
         if (items.isNotEmpty) {

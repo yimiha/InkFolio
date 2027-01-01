@@ -70,7 +70,12 @@ class EmbeddedWebviewScripts {
           window.__hiker_vars[keyStr] = v;
           call('hikerBridgePutVar', keyStr, stringify(v));
         };
-        bridge.putMyVar = bridge.putVar;
+        bridge.putMyVar = function(k, v) {
+          var keyStr = String(k || '');
+          if (!window.__hiker_vars) window.__hiker_vars = {};
+          window.__hiker_vars[keyStr] = v;
+          call('hikerBridgePutMyVar', keyStr, stringify(v));
+        };
         bridge.getVar = bridge.getVar || function(k, def) {
           return call('hikerBridgeGetVar', String(k || ''), String(def === undefined ? '' : def)) || (def || '');
         };

@@ -62,6 +62,7 @@ void main() {
     );
     expect(js.contains('_syncBridgeCall'), isTrue);
     expect(js.contains('"纪妖"'), isTrue);
+    expect(js.contains('hikerBridgePutMyVar'), isTrue);
     expect(js.contains('fba.clearMyVar = fba.clearVar;\n      };'), isFalse);
     expect(
       EmbeddedWebviewContentResolver.shouldEvaluateHikerAction('hiker://page/detail'),

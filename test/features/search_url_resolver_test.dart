@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:deepcloud_mobile/core/rules/hiker_rule_draft_runner.dart';
+import 'package:deepcloud_mobile/core/util/hiker_url_resolver.dart';
+import 'package:deepcloud_mobile/domain/models/rule.dart';
 import 'package:deepcloud_mobile/presentation/pages/search/search_engine_controller.dart';
 
 void main() {
@@ -95,6 +98,56 @@ void main() {
         ),
         equals('https://dm84.tv/s-斗罗---------1.html'),
       );
+    });
+
+    test('7. 草稿试跑与共享解析器保持同一语义（原始关键词/偏移分页/相对路径补全）', () {
+      expect(
+        HikerRuleDraftRunner.resolveSearchUrl(
+          rawSearchUrl: 'hiker://empty##**##fypage',
+          fallbackUrl: 'hiker://empty',
+          keyword: '沧元图',
+          hasSearchFind: true,
+          page: 2,
+        ),
+        equals('hiker://empty##沧元图##2'),
+      );
+      expect(
+        HikerRuleDraftRunner.resolveSearchUrl(
+          rawSearchUrl:
+              'https://www.dongman.la/manhua/so/**/fypage.html[firstPage=https://www.dongman.la/manhua/so/**]',
+          fallbackUrl: 'https://www.dongman.la',
+          keyword: '斗罗',
+          hasSearchFind: true,
+          page: 1,
+        ),
+        equals('https://www.dongman.la/manhua/so/斗罗'),
+      );
+      expect(
+        HikerRuleDraftRunner.resolveSearchUrl(
+          rawSearchUrl: '/s-**---------fypage.html',
+          fallbackUrl: 'hiker://empty##https://dm84.tv/show-1------fypage.html',
+          keyword: '斗罗',
+          hasSearchFind: true,
+          page: 1,
+        ),
+        equals('https://dm84.tv/s-斗罗---------1.html'),
+      );
+    });
+
+    test('8. defaultRuleCategory 提取 class_url 默认主分类', () {
+      final withClass = HikerRule(
+        id: 'r_class',
+        title: '带分类',
+        url: 'https://example.com/list/fyclass-fypage.html',
+        classUrl: '1&2@@3&4',
+      );
+      expect(HikerUrlResolver.defaultRuleCategory(withClass), '1');
+      final noClass = HikerRule(
+        id: 'r_noclass',
+        title: '无分类',
+        url: 'hiker://empty',
+      );
+      expect(HikerUrlResolver.defaultRuleCategory(noClass), '');
     });
   });
 }

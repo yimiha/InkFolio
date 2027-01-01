@@ -389,16 +389,13 @@ extension _HomeNavigationPart on _HomePageState {
     });
     final engine = HikerIsolateRunner(rule: _currentRule!);
     try {
-      String searchUrl = (_currentRule!.searchUrl ?? '').trim();
-      if (searchUrl.contains('**')) {
-        searchUrl = searchUrl.replaceAll('**', Uri.encodeComponent(kw));
-      }
-      if (searchUrl.contains('fypage')) {
-        searchUrl = searchUrl.replaceAll('fypage', '1');
-      }
-      if (searchUrl.isEmpty) {
-        searchUrl = _currentRule!.url;
-      }
+      final searchUrl = HikerUrlResolver.resolveSearchUrl(
+        rawSearchUrl: _currentRule!.searchUrl ?? '',
+        fallbackUrl: _currentRule!.url,
+        keyword: kw,
+        hasSearchFind: (_currentRule!.searchFind ?? '').trim().isNotEmpty,
+        page: 1,
+      );
       await engine.initSandbox(
         currentUrl: searchUrl,
         page: 1,

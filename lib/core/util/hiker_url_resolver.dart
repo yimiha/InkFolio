@@ -1,3 +1,5 @@
+import '../../domain/models/rule.dart';
+
 /// 海阔视界 URL 宏变量解析器与占位符清洗中枢
 /// 
 /// 遵循海阔视界规范与主流 CMS (MacCMS, 苹果CMS, 海洋CMS) 多维筛选契约：
@@ -40,6 +42,92 @@ class HikerUrlResolver {
     final allFilter =
         fallbackFilter.trim().isNotEmpty ? fallbackFilter.trim() : category;
     return (category: category, allFilter: allFilter, extraParams: extra);
+  }
+
+  /// 从规则 class_url 提取默认主分类（用于替换首页/测活/DSL 入口的 fyclass 占位）
+  static String defaultRuleCategory(HikerRule rule) {
+    final raw = (rule.classUrl ?? '').trim();
+    if (raw.isEmpty) return '';
+    final parts = raw.split('@@').first.split('&');
+    return parts.isNotEmpty ? parts.first.trim() : '';
+  }
+
+  /// 解析并生成符合海阔视界规范的 searchUrl（主搜索、首页转发搜索、刷新、草稿试跑与 DSL 共用）
+  ///
+  /// 契约说明：
+  /// 1. 若为 `hiker://` 虚拟协议（如 `hiker://empty##**##fypage`）或规则定义了 `search_find` 代码：
+  ///    海阔规则通过 `MY_URL.split('##')` 提取关键词，必须保留原始文本 `keyword` 替换 `**`，绝不提前调用 Uri.encodeComponent。
+  /// 2. 支持 `[firstPage=...]`、`fypage@offset@*step`、`%%` 占位符与相对路径补全域名。
+  /// 3. 若为普通 HTTP 且无 search_find 代码的常规网页爬虫规则：执行 Uri.encodeComponent(keyword)。
+  static String resolveSearchUrl({
+    required String rawSearchUrl,
+    required String fallbackUrl,
+    required String keyword,
+    bool hasSearchFind = false,
+    int page = 1,
+  }) {
+    String searchUrl = rawSearchUrl.trim();
+    if (searchUrl.isEmpty) {
+      searchUrl = fallbackUrl.trim();
+    }
+    if (searchUrl.isEmpty) return '';
+
+    final isVirtualProtocol = searchUrl.startsWith('hiker://');
+    final preserveRawKeyword = isVirtualProtocol || hasSearchFind;
+
+    final String effectiveKeyword;
+    if (preserveRawKeyword) {
+      effectiveKeyword = keyword;
+    } else {
+      effectiveKeyword = Uri.encodeComponent(keyword);
+    }
+
+    if (searchUrl.contains('**')) {
+      searchUrl = searchUrl.replaceAll('**', effectiveKeyword);
+    } else if (searchUrl.contains('%%')) {
+      searchUrl = searchUrl.replaceAll('%%', effectiveKeyword);
+    }
+
+    final firstPageMatch =
+        RegExp(r'\[firstPage=([\s\S]*?)\]').firstMatch(searchUrl);
+    if (firstPageMatch != null) {
+      searchUrl = page == 1
+          ? firstPageMatch.group(1)!
+          : searchUrl.replaceFirst(firstPageMatch.group(0)!, '');
+    }
+
+    searchUrl = searchUrl.replaceAllMapped(
+      RegExp(r'fypage(?:@(-?\d+)@)?(?:\*(\d+)@)?'),
+      (m) {
+        final offset = int.tryParse(m.group(1) ?? '') ?? 0;
+        final step = int.tryParse(m.group(2) ?? '') ?? 1;
+        return '${(page + offset) * step}';
+      },
+    );
+
+    final origin = _extractHttpOrigin(fallbackUrl);
+    if (origin.isNotEmpty) {
+      if (searchUrl.startsWith('/') && !searchUrl.startsWith('//')) {
+        searchUrl = '$origin$searchUrl';
+      } else if (searchUrl.startsWith('hiker://empty##/')) {
+        searchUrl =
+            'hiker://empty##$origin${searchUrl.substring('hiker://empty##'.length)}';
+      }
+    }
+
+    return searchUrl;
+  }
+
+  static String _extractHttpOrigin(String rawUrl) {
+    final clean = rawUrl
+        .trim()
+        .replaceFirst(RegExp(r'^hiker://empty##', caseSensitive: false), '')
+        .split(';')[0]
+        .split('#')[0]
+        .trim();
+    final match =
+        RegExp(r'^(https?://[^/?#]+)', caseSensitive: false).firstMatch(clean);
+    return match?.group(1) ?? '';
   }
 
   /// 解析海阔视界模板 URL

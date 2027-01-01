@@ -69,6 +69,8 @@ class DslHikerInteropHelper {
       if (found == null) {
         return step.containsKey('fallback') ? step['fallback'] : const <Map<String, dynamic>>[];
       }
+      final ruleFallbackUrl =
+          found.url.trim().isNotEmpty ? found.url.trim() : 'hiker://empty';
 
       if (stage == 'lazyRule' && targetUrl.contains('@lazyRule=.js:')) {
         final splitIdx = targetUrl.indexOf('@lazyRule=.js:');
@@ -89,7 +91,7 @@ setResult([{ title: 'resolved', url: String(__r || '') }]);
 ''';
         final rawItems = await HikerIsolateRunner.execute(
           rule: found,
-          currentUrl: baseUrl.isNotEmpty ? baseUrl : 'hiker://empty',
+          currentUrl: baseUrl.isNotEmpty ? baseUrl : ruleFallbackUrl,
           input: baseUrl,
           codeToExecute: wrapperJs,
           myType: 'lazyRule',
@@ -102,7 +104,7 @@ setResult([{ title: 'resolved', url: String(__r || '') }]);
       if (customScript.isNotEmpty) {
         final rawItems = await HikerIsolateRunner.execute(
           rule: found,
-          currentUrl: targetUrl.isNotEmpty ? targetUrl : 'hiker://empty',
+          currentUrl: targetUrl.isNotEmpty ? targetUrl : ruleFallbackUrl,
           page: int.tryParse('${step['pageNo'] ?? 1}') ?? 1,
           keyword: keyword,
           input: keyword.isNotEmpty ? keyword : targetUrl,

@@ -21,14 +21,15 @@ class AuthoringRun {
     if (logs.length > 200) logs.removeAt(0);
   }
 
-  void finish(Map<String, dynamic> value) {
+  void finish(Map<String, dynamic> value,
+      {List<String>? fields, int? maxItems}) {
     if (!active) return;
     report = AuthoringOutput.bounded({
       ...value,
       'runId': runId,
       'requestId': requestId,
       'contentHash': contentHash
-    });
+    }, fields: fields, maxItems: maxItems);
     completion.complete(report!);
   }
 }

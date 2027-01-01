@@ -5,6 +5,7 @@ import '../../../domain/models/rule_item.dart';
 import '../../database/app_database.dart';
 import '../../engine/bridge/js_code_sanitizer.dart';
 import '../../engine/js_engine.dart';
+import '../../util/hiker_url_resolver.dart';
 import '../hiker_action_parser.dart';
 
 /// 解析 `hiker://search` 目标规则或 `item.extra['rules']` 临时多源规则集
@@ -114,8 +115,15 @@ class ActionSearchRulesResolver {
 
     final engine = HikerJsEngine(rule: currentRule);
     try {
+      final searchUrl = HikerUrlResolver.resolveSearchUrl(
+        rawSearchUrl: currentRule.searchUrl ?? '',
+        fallbackUrl: currentRule.url,
+        keyword: keyword,
+        hasSearchFind: (currentRule.searchFind ?? '').trim().isNotEmpty,
+        page: 1,
+      );
       await engine.initSandbox(
-        currentUrl: currentRule.url,
+        currentUrl: searchUrl,
         page: 1,
         keyword: keyword,
         input: keyword,

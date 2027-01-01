@@ -6,7 +6,7 @@ class AuthoringGuide {
 
 先调用 list_host_capabilities(category="authoring") 核对实际执行器与版本。保留 get_rule 返回的 targetRuleId 和 contentHash，业务 version 不是并发基线。
 
-patch_rule_draft(rule, baseContentHash, ops) 只修订内存副本，支持 add/replace/remove/test；补丁诊断失败不代表已保存。重跑必须传新 rule。test_rule_draft 支持 cases（最多 8 例）、assertions、requestId 和 totalTimeoutMs；断言可用 minItems、requiredFields、allowedUrlSchemes、contains:{field,value}、distinctFromCase 与 identityField。未请求的入口始终未覆盖。
+patch_rule_draft(rule, baseContentHash, ops) 只修订内存副本，支持 add/replace/remove/test；补丁诊断失败不代表已保存。重跑必须传新 rule。test_rule_draft 支持 cases（最多 8 例）、entry/keyword/targetUrl/myUrl/page/pagePath、assertions、requestId 和 totalTimeoutMs；断言可用 minItems、requiredFields、allowedUrlSchemes、contains:{field,value}、distinctFromCase 与 identityField。沙箱 MY_URL 推导顺序为 myUrl > targetUrl > rule.url/search_url/pagePath，结果返回 myUrl 与 myUrlSource；仍为 hiker://empty 时 logs 含 [sandbox][warn] 提示。未请求的入口始终未覆盖。
 
 外层 OK 只表示工具返回，必须检查 stages.validation/execution/assertions、verification.status。无断言的执行完成不是整规则认证。日志用 get_rule_debug_logs(runId/requestId,cursor,limit) 查询，不能按同标题混查证据。
 

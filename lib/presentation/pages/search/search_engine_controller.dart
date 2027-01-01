@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../../core/dsl/dsl_isolate_executor.dart';
 import '../../../core/engine/hiker_isolate_runner.dart';
+import '../../../core/util/hiker_url_resolver.dart';
 import '../../../core/network/http_client.dart';
 import '../../../domain/dsl/deep_page_models.dart';
 import '../../../domain/models/col_type.dart';
@@ -161,68 +162,13 @@ class SearchEngineController {
     bool hasSearchFind = false,
     int page = 1,
   }) {
-    String searchUrl = rawSearchUrl.trim();
-    if (searchUrl.isEmpty) {
-      searchUrl = fallbackUrl.trim();
-    }
-    if (searchUrl.isEmpty) return '';
-
-    final isVirtualProtocol = searchUrl.startsWith('hiker://');
-    final preserveRawKeyword = isVirtualProtocol || hasSearchFind;
-
-    final String effectiveKeyword;
-    if (preserveRawKeyword) {
-      effectiveKeyword = keyword;
-    } else {
-      effectiveKeyword = Uri.encodeComponent(keyword);
-    }
-
-    if (searchUrl.contains('**')) {
-      searchUrl = searchUrl.replaceAll('**', effectiveKeyword);
-    } else if (searchUrl.contains('%%')) {
-      searchUrl = searchUrl.replaceAll('%%', effectiveKeyword);
-    }
-
-    final firstPageMatch =
-        RegExp(r'\[firstPage=([\s\S]*?)\]').firstMatch(searchUrl);
-    if (firstPageMatch != null) {
-      searchUrl = page == 1
-          ? firstPageMatch.group(1)!
-          : searchUrl.replaceFirst(firstPageMatch.group(0)!, '');
-    }
-
-    searchUrl = searchUrl.replaceAllMapped(
-      RegExp(r'fypage(?:@(-?\d+)@)?(?:\*(\d+)@)?'),
-      (m) {
-        final offset = int.tryParse(m.group(1) ?? '') ?? 0;
-        final step = int.tryParse(m.group(2) ?? '') ?? 1;
-        return '${(page + offset) * step}';
-      },
+    return HikerUrlResolver.resolveSearchUrl(
+      rawSearchUrl: rawSearchUrl,
+      fallbackUrl: fallbackUrl,
+      keyword: keyword,
+      hasSearchFind: hasSearchFind,
+      page: page,
     );
-
-    final origin = _extractHttpOrigin(fallbackUrl);
-    if (origin.isNotEmpty) {
-      if (searchUrl.startsWith('/') && !searchUrl.startsWith('//')) {
-        searchUrl = '$origin$searchUrl';
-      } else if (searchUrl.startsWith('hiker://empty##/')) {
-        searchUrl =
-            'hiker://empty##$origin${searchUrl.substring('hiker://empty##'.length)}';
-      }
-    }
-
-    return searchUrl;
-  }
-
-  static String _extractHttpOrigin(String rawUrl) {
-    final clean = rawUrl
-        .trim()
-        .replaceFirst(RegExp(r'^hiker://empty##', caseSensitive: false), '')
-        .split(';')[0]
-        .split('#')[0]
-        .trim();
-    final match =
-        RegExp(r'^(https?://[^/?#]+)', caseSensitive: false).firstMatch(clean);
-    return match?.group(1) ?? '';
   }
 
   Future<void> _searchSingleRule({

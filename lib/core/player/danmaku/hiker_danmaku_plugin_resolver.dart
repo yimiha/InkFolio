@@ -4,6 +4,7 @@ import '../../../domain/models/rule.dart';
 import '../../../domain/models/rule_item.dart';
 import '../../../presentation/components/hiker_rich_text.dart';
 import '../../engine/hiker_isolate_runner.dart';
+import '../../util/hiker_url_resolver.dart';
 import '../../engine/js_engine/js_engine_subpages.dart';
 import '../../router/hiker_action_parser.dart';
 import '../danmaku_plugin_provider.dart';
@@ -187,7 +188,11 @@ class HikerDanmakuPluginResolver {
 
     try {
       await runner.initSandbox(
-        currentUrl: dmRule.url,
+        currentUrl: HikerUrlResolver.resolveHikerRuleUrl(
+          dmRule.url,
+          page: 1,
+          defaultCategory: HikerUrlResolver.defaultRuleCategory(dmRule),
+        ),
         page: 1,
         input: seriesTitle,
         keyword: seriesTitle,

@@ -117,6 +117,7 @@ class HikerDslBuilder {
         var title = '';
         var columns = 1;
         var defaultIndex = -1;
+        var imageHeaders = null;
 
         if (args.length >= 3 && (typeof args[1] === 'number' || (typeof args[1] === 'string' && /^\d+$/.test(args[1])))) {
           url = args[0];
@@ -126,6 +127,10 @@ class HikerDslBuilder {
         } else if (args.length === 2 && (typeof args[1] === 'number' || (typeof args[1] === 'string' && /^\d+$/.test(args[1])))) {
           url = args[0];
           columns = Number(args[1]);
+        } else if (args.length >= 2 && args[1] !== null && typeof args[1] === 'object' && !Array.isArray(args[1])) {
+          url = args[0] !== undefined ? args[0] : '';
+          imageHeaders = args[1];
+          title = args[2] !== undefined ? args[2] : '';
         } else {
           url = args[0] !== undefined ? args[0] : '';
           title = args[1] !== undefined ? args[1] : '';
@@ -152,6 +157,28 @@ class HikerDslBuilder {
           if (encodeAmp) s = s.replace(/&/g, '%26');
           return s;
         }
+
+        function _buildImageHeaderSuffix(h) {
+          if (!h || typeof h !== 'object') return '';
+          var wanted = ['Accept', 'Referer', 'User-Agent'];
+          var lowerMap = {};
+          for (var hk in h) {
+            if (Object.prototype.hasOwnProperty.call(h, hk)) {
+              lowerMap[String(hk).toLowerCase()] = h[hk];
+            }
+          }
+          var suffix = '';
+          for (var hi = 0; hi < wanted.length; hi++) {
+            var name = wanted[hi];
+            var val = lowerMap[name.toLowerCase()];
+            if (val === null || val === undefined) continue;
+            var text = String(val).trim();
+            if (!text) continue;
+            suffix += '@' + name + '=' + text;
+          }
+          return suffix;
+        }
+        var imageHeaderSuffix = _buildImageHeaderSuffix(imageHeaders);
 
         var builder = {
           __hikerUrl: true,
@@ -237,7 +264,7 @@ class HikerDslBuilder {
               var code = act[1];
               if (type === 'rule') finalUrl += '@rule=' + code;
               else if (type === 'lazyRule') finalUrl += '@lazyRule=' + code;
-              else if (type === 'image') finalUrl += '@image=' + code;
+              else if (type === 'image') finalUrl += '@image=' + code + imageHeaderSuffix;
               else if (type === 'x5Lazy') finalUrl = 'x5Rule://' + finalUrl + '@' + code;
               else if (type === 'webLazy') finalUrl = 'webRule://' + finalUrl + '@' + code;
               else if (type === 'input') {
