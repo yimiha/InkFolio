@@ -9,6 +9,7 @@ import '../../../core/player/models/audio_metadata_cleaner.dart';
 import '../../../core/player/player_launch_guard.dart';
 import '../../../core/router/hiker_action_parser.dart';
 import '../../../core/router/hiker_media_router.dart';
+import '../../../core/router/parser/navigation_action_parser.dart';
 import '../../../domain/models/rule.dart';
 import '../../pages/comic_reader_page.dart';
 import '../../pages/subpage_page.dart';
@@ -117,12 +118,9 @@ class EmbeddedWebviewActionsHelper {
     if (clean.isEmpty) return;
 
     final picList = clean.startsWith('pics://')
-        ? clean
-            .substring('pics://'.length)
-            .split('&&')
-            .map((e) => e.trim())
-            .where((e) => e.isNotEmpty)
-            .toList()
+        ? NavigationActionParser.splitPicsUrls(
+            clean.substring('pics://'.length),
+          )
         : <String>[clean];
     if (picList.isEmpty) return;
 

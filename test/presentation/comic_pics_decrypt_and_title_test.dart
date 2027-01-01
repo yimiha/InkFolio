@@ -55,6 +55,38 @@ void main() {
       expect(nav2.picUrls, equals([pic1, pic2]));
     });
 
+    test('splitPicsUrls 正确拆分 @image=.js 后紧跟 @Referer=https:// 请求头的多图列表', () {
+      const ua =
+          'Mozilla/5.0 (Linux; Android 10; SM-G975F) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36';
+      const pic1 =
+          'https://img.xchina.io/comics/demo/1/001.webp?lt=3@image=.js:(function(){var len=input.read();return input;})()@Accept=image/webp@Referer=https://litu100.xyz/@User-Agent=$ua';
+      const pic2 =
+          'https://img.xchina.io/comics/demo/1/002.webp?lt=3@image=.js:(function(){var len=input.read();return input;})()@Accept=image/webp@Referer=https://litu100.xyz/@User-Agent=$ua';
+      const pic3 =
+          'https://img.xchina.io/comics/demo/1/003.webp?lt=3@image=.js:(function(){var len=input.read();return input;})()@Accept=image/webp@Referer=https://litu100.xyz/@User-Agent=$ua';
+      const full = 'pics://$pic1&&$pic2&&$pic3';
+
+      final nav = NavigationActionParser.parseNavigation(full);
+      expect(nav.kind, equals(HikerNavKind.pics));
+      expect(nav.picUrls, equals([pic1, pic2, pic3]));
+      expect(
+        NavigationActionParser.splitPicsUrls(full.substring('pics://'.length)),
+        equals([pic1, pic2, pic3]),
+      );
+    });
+
+    test('splitPicsUrls 兼容 @image=.js 后接 ;{Referer@https://...&&User-Agent@...} 的多图列表',
+        () {
+      const pic1 =
+          'https://img.example/1.webp@image=.js:(() => input)();{Referer@https://img.example/&&User-Agent@Mobile}';
+      const pic2 =
+          'https://img.example/2.webp@image=.js:(() => input)();{Referer@https://img.example/&&User-Agent@Mobile}';
+      const full = 'pics://$pic1&&$pic2';
+
+      expect(NavigationActionParser.parseNavigation(full).picUrls,
+          equals([pic1, pic2]));
+    });
+
     test('ComicImageDecryptor.splitImageAndJs 正确分离末尾 @Referer= 请求头', () {
       const raw =
           'https://cdn.example/img.webp?v=2@js=() => { return input; }@Referer=https://cdn.example/';

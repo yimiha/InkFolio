@@ -26,7 +26,7 @@ description: >
 
 移动端语法须单独检查：scripts/test-rule-mobile-syntax.cjs接受实际解析器JAR与工作区rule.json，可用--source补充从真实详情生成的lazy或嵌套eval源码。工具只编译不执行，记录解析器哈希与入口错误，不能认证Android实机、网络请求或播放。仓库中的Rhino 1.7.13仅为已知基线；手机版本未知时不得把基线错误当作该手机报错的已证唯一根因。收到具体点击报错，先调查实际点击源码及MY_RULE注入边界，禁止仅凭V8静态成功判移动端已修复。
 
-PC规则实际自检使用scripts/test-rule-live.cjs，先真实导入再执行home/search/detail/action；可用--request传入工作区请求JSON。该入口没有站点实现或验收答案，返回data供自行检查，不认证媒体解码、GUI或Android。test-rule.cjs是仿真，评分及退出码不能替代真实运行。PC导入说明先阅读references/pc-rule-import.md，遵循已选平台，禁止套用手机菜单。
+PC规则实际自检使用scripts/test-rule-live.cjs，先真实导入再执行home/search/detail/action；可用--request传入工作区请求JSON。该入口没有站点实现或验收答案，返回data供自行检查，不认证媒体解码、GUI或Android。test-rule.cjs是仿真，评分及退出码不能替代真实运行。PC导入说明先阅读references/pc-rule-import.md，遵循已选平台，禁止套用手机菜单。仿真补充：test-rule.cjs支持--myUrl（或options.myUrl）在find/search/detail/lazy阶段显式覆盖MY_URL；内置sleep(ms)/usleep(us)（Atomics.wait同步等待，上限10000ms）；未找到cheerio/解析器降级为正则实现时会向stderr输出警告，该模式不支持组合选择器/:has()/属性选择器，复杂规则结果不可信，需安装依赖后复测。以上均为PC仿真，不代表Android实机或墨海客户端结果。
 
 
 取得足够真实数据并完成必要的用户方案选择后，再编写最小完整规则，再用实际运行错误迭代，避免反复探测已确认的接口。静态校验或星级不证明分类、搜索、详情、播放可用。必须执行实际生成的点击/lazy；只有列表或详情文字，仍不算播放成功。先排查生产库兼容性，不通过改目标或假视频掩盖错误。
@@ -70,8 +70,8 @@ PC规则实际自检使用scripts/test-rule-live.cjs，先真实导入再执行h
 
 | 页面类型 | 对应规则字段 | 触发时机 | 运行时注入变量 (Context Variables) | 返回驱动契约 |
 |---|---|---|---|---|
-| **一级频道页** | `url` + `find_rule` | 点击小程序、切换分类 Tab、下拉刷新、触底翻页 | • `MY_URL`: 当前频道 URL (已替换 fyclass/fypage)<br>• `MY_PAGE`: 当前页码 (首屏为 1)<br>• `MY_PARAMS.class`: PC当前分类标识（MY_CATE需按平台核对）<br>• `MY_RULE`: 规则元数据<br>⚠️ *未注入 input 变量，禁止裸写* | 必须调用 `setResult(d)` 输出卡片数组 |
-| **全局搜索页** | `search_url` + `searchFind` | 顶部搜索栏输入关键字提交 | • `MY_URL`: 已将 `**` 替换为编码关键词的 URL<br>• `MY_KEYWORD` / `KEYWORD`: PC原始搜索词文本<br>• `MY_PAGE`: 分页页码 | 必须调用 `setResult(d)` 输出卡片数组 |
+| **一级频道页** | `url` + `find_rule` | 点击小程序、切换分类 Tab、下拉刷新、触底翻页 | • `MY_URL`: 当前频道 URL (已替换 fyclass/fypage；首页/测活/DSL 用 class_url 首项替换 fyclass；`hiker://empty##https://host/##fypage` 保留 `##` 页码段供 `MY_URL.split('##')[2]` 读取)<br>• `MY_PAGE`: 当前页码 (首屏为 1)<br>• `MY_PARAMS.class`: PC当前分类标识（MY_CATE需按平台核对）<br>• `MY_RULE`: 规则元数据<br>⚠️ *未注入 input 变量，禁止裸写* | 必须调用 `setResult(d)` 输出卡片数组 |
+| **全局搜索页** | `search_url` + `searchFind` | 顶部搜索栏输入关键字提交 | • `MY_URL`: 已将 `**`（或 `%%`）替换为关键词；`hiker://` 虚拟协议或带 `searchFind` 时保留原始关键词，普通 HTTP 无脚本才 URL 编码；支持 `[firstPage=...]` 与 `fypage@offset@*step@`<br>• `MY_KEYWORD` / `KEYWORD`: PC原始搜索词文本<br>• `MY_PAGE`: 分页页码 | 必须调用 `setResult(d)` 输出卡片数组 |
 | **二级详情页** | `detail_col_type` + `detail_find_rule` | 点击列表卡片，移动端启动 `DetailActivity` | • `MY_URL`: 点击卡片的 `url` 属性<br>• `MY_PAGE`: 默认为 1<br>⚠️ *移动端仅注入 MY_URL，必须使用同构垫片* | 必须调用 `setResult(d)`；<br>**首卡必须为 `pic_1_card` 注入剧名契约** |
 | **三级级联页** | 卡片 `url` 包含 `@rule=` | 点击多季卡片、多线路卡片或分段集数卡片 | • `MY_URL`: `@rule=` 前面的目标 URL<br>• 执行 `@rule=` 后面的下游解析代码 | 必须调用 `setResult(d)`；<br>首项必须持续传递父剧名 |
 | **选集惰性解析** | 卡片 `url` 包含 `@lazyRule=` | 用户点击具体某个选集播放按钮 | • `input`: 包含选集的待解析地址<br>• 执行 `@lazyRule=` 后面的自执行函数 | 必须 `return playUrl` 返回真实播放直链 |
@@ -95,7 +95,8 @@ PC规则实际自检使用scripts/test-rule-live.cjs，先真实导入再执行h
 ### 3. 内置同构函数 API 清单
 - **网络**：`request(url, options)`、`post(url, options)`；
 - **解析**：`pdfa(html, selector)`（严禁带逗号！）、`pdfh(html, selector)`、`pd(html, selector, baseUrl)`；
-- **存储**：`setItem(k, v)`、`getItem(k, defaultVal)`、`clearItem(k)`；
+- **存储**：`setItem(k, v)`、`getItem(k, defaultVal)`、`clearItem(k)`；`putMyVar(k, v)`/`getMyVar(k, default)`/`clearMyVar(k)` 仅内存作用域（WebView 桥同样不落库；刷新/删除规则清理），持久化用 `setItem`/`getItem`；
+- **运行时**：`sleep(ms)`、`usleep(us)`、`java.lang.Thread.sleep(ms)`（同步休眠，客户端沙箱走宿主 `__native_sleep`，上限 10000ms）；
 - **驱动**：`setResult(items)`；
 - **反馈**：`toast(msg)`、`showLoading(text)`、`hideLoading()`。
 
@@ -171,7 +172,7 @@ PC规则实际自检使用scripts/test-rule-live.cjs，先真实导入再执行h
 | 工具脚本 | 核心功能 | 命令行示例 |
 |---|---|---|
 | `validate-rule.cjs` | 静态同构审计（违禁域名、裸DOM、防盗链、剧名卡片、变量垫片） | `node scripts/validate-rule.cjs my-rule.json` |
-| `test-rule.cjs` | 本地沙箱仿真测试 + **5 星质量评分**（条目丰富度、真源流媒体、图集瀑布流） | `node scripts/test-rule.cjs my-rule.json` |
+| `test-rule.cjs` | 本地沙箱仿真测试 + **5 星质量评分**（条目丰富度、真源流媒体、图集瀑布流）；支持 `--myUrl` 覆盖 MY_URL 与 `sleep/usleep` | `node scripts/test-rule.cjs my-rule.json [--stage all] [--keyword "搜索词"] [--myUrl "<覆盖MY_URL>"]` |
 | `export-command.cjs` | 授权后发布/推送；禁止未授权自动外发 | `node scripts/export-command.cjs my-rule.json` |
 | `import-rule.cjs` | 多模态导入（短口令、云链接、Base64口令一键反解为规则 JSON） | `node scripts/import-rule.cjs "云6oooole/xxxxxx/id" out.json` |
 | `patch-rule.cjs` | 规则动态微调（修改标题、版号自增、换布局、改防盗链） | `node scripts/patch-rule.cjs in.json out.json --bump-version` |

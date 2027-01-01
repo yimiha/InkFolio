@@ -183,8 +183,17 @@ class DownloadMediaClassifier {
     required DownloadMediaType mediaType,
     String? contentType,
   }) {
-    final cleanedForUrl = url.replaceFirst(RegExp(r'@(?:js|image)=[\s\S]*$'), '');
-    final path = Uri.tryParse(cleanedForUrl)?.path.toLowerCase() ?? cleanedForUrl.toLowerCase();
+    final cleanedForUrl = url
+        .replaceFirst(RegExp(r'@(?:js|image)=[\s\S]*$'), '')
+        .replaceFirst(
+          RegExp(
+            r'@(?:Headers|Referer|User-Agent|Cookie|Origin|Accept|Host|Authorization)\s*=[\s\S]*$',
+            caseSensitive: false,
+          ),
+          '',
+        );
+    final path = Uri.tryParse(cleanedForUrl)?.path.toLowerCase() ??
+        cleanedForUrl.split('?').first.toLowerCase();
     for (final ext in const [
       '.mp4', '.mkv', '.flv', '.ts', '.webm', '.mov',
       '.mp3', '.flac', '.m4a', '.m4b', '.aac', '.wav', '.ogg', '.opus',

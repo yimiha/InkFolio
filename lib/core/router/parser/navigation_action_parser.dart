@@ -286,6 +286,11 @@ class NavigationActionParser {
     caseSensitive: false,
   );
 
+  static final RegExp _picsTrailingHeaderStartRe = RegExp(
+    r'^(?:[;@]\s*(?:\{|%7B)|[;@]\s*(?:Headers|Referer|User-Agent|Cookie|Origin|Accept|Host|Authorization)\s*[@=])',
+    caseSensitive: false,
+  );
+
   /// 拆分 `pics://` 多图列表，避免误切 `@js=() => { ... }` 或 `{Referer@...&&...}` 内的 `&&`
   static List<String> splitPicsUrls(String raw) {
     final trimmed = raw.trim();
@@ -341,6 +346,17 @@ class NavigationActionParser {
         continue;
       }
       if (!inSingle && !inDouble && !inBacktick) {
+        // @image=/@js= 脚本结束后可能紧跟 @Accept/@Referer/@User-Agent 或 ;{...} 请求头；
+        // 进入请求头区域后必须退出 JS 后缀状态，否则 https:// 中的 // 会被误判为 JS 行注释，
+        // 从而吞掉后续用于分隔多图的 &&，导致 pics:// 列表只剩 1 项。
+        if (inJsSuffix &&
+            paren == 0 &&
+            brace == 0 &&
+            bracket == 0 &&
+            (ch == '@' || ch == ';') &&
+            _picsTrailingHeaderStartRe.hasMatch(trimmed.substring(i))) {
+          inJsSuffix = false;
+        }
         if (inJsSuffix && ch == '/' && i + 1 < trimmed.length) {
           final next = trimmed[i + 1];
           if (next == '/') {

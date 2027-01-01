@@ -156,6 +156,15 @@ Android 端 MUST 声明音频媒体读取权限并在首次查询本机媒体库
 - **WHEN** 规则脚本在沙箱内调用 `getContext().getContentResolver().query(android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, ["_data", "_size"], null, null, null)`
 - **THEN** 沙箱通过宿主原生通道确保权限并查询系统音频媒体库，返回支持 `moveToNext()`、`getString(index)`、`getLong(index)`、`getColumnIndex(name)` 与 `close()` 的 Cursor 对象；若用户拒绝权限或在非 Android 平台无数据源，安全返回空 Cursor 且不抛出未捕获异常。
 
+### Requirement: pics:// 多图拆分与 @image/@js 尾部请求头边界
+`NavigationActionParser.splitPicsUrls` and all WebView/action `pics://` entry points MUST split multi-image lists with the shared parser, preserving `&&` inside `@js=`/`@image=` scripts and `{...}` header blocks, and MUST exit JS-suffix mode when `@Accept`/`@Referer`/`@User-Agent`/`@Headers` or `;{...}` trailing headers begin at top level so `https://` in `@Referer` is never treated as a JS line comment. The sandbox `$('', {headers}).image(fn)` builder MUST emit the supported `Accept`/`Referer`/`User-Agent` header suffix before `@image=`, while the parser remains backward-compatible with legacy `@image=...@Accept=...@Referer=https://...` ordering.
+
+#### Scenario: 带 @image 脚本与 Referer 请求头的漫画章节多图列表
+- **WHEN** 章节规则返回 `pics://url1@image=.js:...()@Accept=image/webp@Referer=https://litu100.xyz/@User-Agent=...&&url2...`（或请求头位于 `@image=` 之前的新沙箱格式）
+- **THEN** `splitPicsUrls` returns every page URL with its complete script/header suffix intact
+- **AND** `ComicReaderPage` receives all pages instead of a single page
+- **AND** `ComicImageDecryptor.splitImageAndJs` and `HikerImageUrl.parse` still resolve the base URL, JS code and all request headers
+
 ### Requirement: 动作脚本边界判定与媒体解析收敛
 `ActionPipelineSplitter.isDirectInputJsUrl` and `HikerActionDispatcher` MUST NOT classify arbitrary non-script URI schemes or non-word substrings containing `input` as QuickJS `eval` scripts. `ActionMediaParser` and `PlaybackPayloadParser` MUST share a single parsing implementation without divergence.
 

@@ -264,7 +264,9 @@ class HikerDslBuilder {
               var code = act[1];
               if (type === 'rule') finalUrl += '@rule=' + code;
               else if (type === 'lazyRule') finalUrl += '@lazyRule=' + code;
-              else if (type === 'image') finalUrl += '@image=' + code + imageHeaderSuffix;
+              // 请求头后缀放在 @image= 之前：避免 @Referer=https://... 紧跟在 JS 脚本后，
+              // 被 pics:// 多图拆分器误判为 JS 注释而吞掉后续 && 分隔符。
+              else if (type === 'image') finalUrl += imageHeaderSuffix + '@image=' + code;
               else if (type === 'x5Lazy') finalUrl = 'x5Rule://' + finalUrl + '@' + code;
               else if (type === 'webLazy') finalUrl = 'webRule://' + finalUrl + '@' + code;
               else if (type === 'input') {

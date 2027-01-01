@@ -10,7 +10,7 @@
  * 5. 五星级质量评分 (5-Star Quality Rating) 与 JSON 结构化报告输出
  *
  * 用法:
- * node test-rule.cjs <规则文件.json> [--stage all|find|search|detail|lazy] [--keyword "搜索词"] [--json]
+ * node test-rule.cjs <规则文件.json> [--stage all|find|search|detail|lazy] [--keyword "搜索词"] [--myUrl "覆盖 MY_URL"] [--json]
  * 或代码引入: const { testRule } = require('./test-rule.cjs');
  */
 

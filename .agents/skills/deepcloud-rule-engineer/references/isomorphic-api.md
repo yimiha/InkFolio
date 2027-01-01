@@ -179,13 +179,15 @@ const params = parts[1] ? JSON.parse(decodeURIComponent(parts[1])) : {};
 - **根因**：移动端不同页面的入参变量名不同：
   - 一级列表页：`MY_URL`, `MY_PAGE`
   - 二级详情页：`MY_URL` (移动端原生 JSEngine 未注入 input)
-  - 搜索页：`KEY`, `MY_PAGE`
+  - 搜索页：`MY_URL`（`hiker://` 或带 `searchFind` 时保留原始关键词）、`KEY`/`MY_KEYWORD`, `MY_PAGE`
   - lazy 脚本：`input`
 - **自愈方案**：
   在二级页脚本首行必须加双端同构变量垫片：
   ```javascript
   var currentUrl = (typeof MY_URL !== 'undefined' && MY_URL) ? MY_URL : (typeof input !== 'undefined' ? input : '');
   ```
+  - `hiker://empty##https://host/##fypage` 形式的 `MY_URL` 在客户端会保留 `##` 页码段（`MY_URL.split('##')[2]` 取页码），别假设已被折叠成单一 HTTP URL。
+  - PC 仿真 `test-rule.cjs --myUrl "<url>"`（或 `options.myUrl`）可在 find/search/detail/lazy 阶段显式覆盖 `MY_URL`；这只是仿真，不代表 Android 实机通过。
 
 ---
 

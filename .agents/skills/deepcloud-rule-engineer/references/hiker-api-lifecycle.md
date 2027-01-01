@@ -22,7 +22,7 @@ flowchart TD
 - **对应规则字段**：`url` + `find_rule`
 - **触发场景**：用户打开小程序、切换顶部分类频道 Tab、下拉刷新或触底加载下一页。
 - **上下文注入变量**：
-  - `MY_URL`（String）：当前频道请求的完整 URL（已将 `fyclass`、`fypage` 完成动态替换）。
+  - `MY_URL`（String）：当前频道请求的完整 URL（已将 `fyclass`、`fypage` 完成动态替换；首页/测活/DSL 入口用 `class_url` 首项替换 `fyclass`；`hiker://empty##https://host/##fypage` 保留 `##` 页码段与修饰符，规则可用 `MY_URL.split('##')[2]` 读页码；`test-rule.cjs --myUrl` 可显式覆盖）。
   - `MY_PAGE`（String / Number）：当前页码，首屏默认为 `1`，翻页时递增为 `2, 3...`。
   - `MY_CATE`（String）：当前选中的分类参数（由 `class_url` 映射）。
   - `MY_RULE`（Object）：当前规则的完整元数据对象。
@@ -33,7 +33,7 @@ flowchart TD
 - **对应规则字段**：`search_url` + `searchFind`
 - **触发场景**：用户在全局搜索栏输入关键词后按回车提交。
 - **上下文注入变量**：
-  - `MY_URL`（String）：已将 `**` 替换为经过 URL 编码的关键字地址。
+  - `MY_URL`（String）：已将 `**`（或 `%%`）替换为关键词；`hiker://` 虚拟协议（如 `hiker://empty##**##fypage`）或规则定义了 `searchFind` 时保留原始关键词、不提前 URL 编码；仅普通 HTTP 且无 `searchFind` 时才自动 `encodeURIComponent`。支持 `[firstPage=...]` 与 `fypage@offset@*step@`（如 `fypage@-1@*24@`），相对路径会按规则 `url` 的 origin 补全。
   - `KEY`（String）：用户输入的原始搜索词。
   - `MY_PAGE`（String / Number）：搜索分页页码。
 - **返回契约**：必须调用 `setResult(d)`。
@@ -42,7 +42,7 @@ flowchart TD
 - **对应规则字段**：`detail_col_type` + `detail_find_rule`
 - **触发场景**：用户在列表或搜索结果中点击某个卡片后，移动端海阔视界启动全新的 `DetailActivity` 页面容器。
 - **上下文注入变量**：
-  - `MY_URL`（String）：所点击卡片的 `url` 属性。
+  - `MY_URL`（String）：所点击卡片的 `url` 属性（`hiker://empty##https://host/##fypage` 形式保留 `##` 页码段；`detail_find_rule` 为空时沙箱详情与 DSL 详情都会回退 `hiker://page/...` 或 `erji`/`二级`/`detail`/`ej`/`vod` 子页脚本；全无时沙箱 detail 报未找到二级脚本，DSL 详情只回退元数据且不执行 `@lazyRule`）。
   - `MY_PAGE`（String / Number）：默认为 `1`。
 - **返回契约**：
   - 必须调用 `setResult(d)`。
@@ -123,6 +123,7 @@ flowchart TD
 - **`setItem(key, value)`**：持久化写入数据（String），双端本地独立加密存储。
 - **`getItem(key, defaultValue)`**：读取持久化存储，若不存在则返回 `defaultValue`。
 - **`clearItem(key)`**：删除指定 Key 的存储数据。
+- **`putMyVar(key, value)` / `getMyVar(key, defaultValue)` / `clearMyVar(key)`**：仅内存作用域，不落库（重启 App 清空，删除/刷新规则清理该规则作用域变量）；WebView 桥的 `putMyVar` 同样仅写内存，持久化请用 `putVar`/`setItem`。
 
 ### 4. 驱动与结果呈现
 - **`setResult(items)`**：
@@ -133,3 +134,7 @@ flowchart TD
 ### 5. 交互与状态反馈
 - **`toast(message)`**：在屏幕底部弹出提示气泡。
 - **`showLoading(text)`** / **`hideLoading()`**：唤起或关闭加载指示器。
+
+### 6. 同步休眠与兼容函数
+- **`sleep(ms)` / `usleep(us)` / `java.lang.Thread.sleep(ms)`**：同步阻塞休眠（毫秒/微秒），用于请求间隔与重试退避；墨海客户端沙箱走宿主 `__native_sleep`，单次上限 10000ms，`window.sleep`/`usleep` 与全局同函数。PC 仿真脚本 `test-rule.cjs` 提供同名 `sleep/usleep`（Atomics.wait 同步等待），不执行媒体/真实点击。
+- **`$('', {headers}).image(fn)`**：`$()` 的 headers 中 `Accept`/`Referer`/`User-Agent`（大小写不敏感）会按固定顺序放在 `@image=` 之前（如 `@Accept=image/webp@Referer=https://host/@User-Agent=...@image=.js:...`），供图片解密/加载带齐请求头，同时避免 `@Referer=https://...` 紧跟 JS 后缀时被 `pics://` 多图拆分器误判为 JS 行注释。旧式 `@image=.js:...@Accept=...@Referer=https://...` 仍由解析器兼容。

@@ -10,6 +10,7 @@ import '../../../presentation/pages/txt_reader_page.dart';
 import '../../browser/hiker_browser_service.dart';
 import '../hiker_action_parser.dart';
 import '../hiker_media_router.dart';
+import '../parser/navigation_action_parser.dart';
 import 'action_rule_nav_helper.dart';
 import 'comic_context_helper.dart';
 
@@ -60,11 +61,9 @@ class ActionMediaNavExecutor {
 
       case HikerNavKind.pics:
         final picList = nav.picUrls ??
-            nav.url
-                .replaceFirst(RegExp(r'^pics:\/\/'), '')
-                .split('&&')
-                .where((s) => s.trim().isNotEmpty)
-                .toList();
+            NavigationActionParser.splitPicsUrls(
+              nav.url.replaceFirst(RegExp(r'^pics:\/\/'), ''),
+            );
         final rawChapters = item.extra['__comicChapters'];
         final comicChapters = rawChapters is List
             ? rawChapters
